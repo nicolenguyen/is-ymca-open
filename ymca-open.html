@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Is the Richmond YMCA Open?</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.5s ease;
+    }
+
+    body.open   { background: #1a6b3c; }
+    body.closed { background: #8b1a1a; }
+
+    .card {
+      background: rgba(255,255,255,0.12);
+      border-radius: 24px;
+      padding: 48px 56px;
+      text-align: center;
+      color: #fff;
+      max-width: 480px;
+      width: 90%;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 8px 40px rgba(0,0,0,0.3);
+    }
+
+    .subtitle {
+      font-size: 14px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      opacity: 0.75;
+      margin-bottom: 16px;
+    }
+
+    .title {
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 36px;
+      opacity: 0.9;
+    }
+
+    .answer {
+      font-size: 96px;
+      font-weight: 800;
+      letter-spacing: -2px;
+      line-height: 1;
+      margin-bottom: 32px;
+      text-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    }
+
+    .detail {
+      font-size: 17px;
+      opacity: 0.85;
+      line-height: 1.5;
+      margin-bottom: 8px;
+    }
+
+    .note {
+      font-size: 13px;
+      opacity: 0.6;
+      margin-top: 16px;
+      line-height: 1.5;
+    }
+
+    .hours-grid {
+      margin-top: 28px;
+      background: rgba(0,0,0,0.15);
+      border-radius: 14px;
+      padding: 20px 24px;
+      text-align: left;
+    }
+
+    .hours-grid .row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .hours-grid .row:last-child { border-bottom: none; }
+    .hours-grid .row .day { opacity: 0.7; }
+    .hours-grid .row .time { font-weight: 500; }
+    .hours-grid .row.today .day,
+    .hours-grid .row.today .time { opacity: 1; font-weight: 700; }
+
+    .hours-label {
+      font-size: 12px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      opacity: 0.5;
+      margin-bottom: 12px;
+    }
+
+    .refresh {
+      margin-top: 28px;
+      font-size: 12px;
+      opacity: 0.4;
+    }
+
+    .picker-section {
+      margin-top: 28px;
+      background: rgba(0,0,0,0.15);
+      border-radius: 14px;
+      padding: 20px 24px;
+    }
+
+    .picker-label {
+      font-size: 12px;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      opacity: 0.5;
+      margin-bottom: 14px;
+      text-align: left;
+    }
+
+    .picker-inputs {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .picker-inputs input {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 14px;
+      padding: 8px 12px;
+      outline: none;
+      cursor: pointer;
+      flex: 1;
+      min-width: 120px;
+    }
+
+    .picker-inputs input:focus {
+      border-color: rgba(255,255,255,0.6);
+      background: rgba(255,255,255,0.2);
+    }
+
+    /* Style date/time input calendar icons white */
+    .picker-inputs input::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      opacity: 0.6;
+      cursor: pointer;
+    }
+
+    .picker-result {
+      margin-top: 14px;
+      font-size: 15px;
+      font-weight: 600;
+      text-align: left;
+      min-height: 22px;
+      line-height: 1.5;
+    }
+
+    .picker-result .answer-inline {
+      font-size: 22px;
+      font-weight: 800;
+      margin-right: 6px;
+    }
+
+    .picker-result .answer-inline.yes { color: #7fff9e; }
+    .picker-result .answer-inline.no  { color: #ffaaaa; }
+
+    .picker-result .sub {
+      font-size: 13px;
+      opacity: 0.7;
+      font-weight: 400;
+      display: block;
+      margin-top: 2px;
+    }
+
+    .reset-btn {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 13px;
+      padding: 8px 14px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.2s;
+    }
+    .reset-btn:hover { background: rgba(255,255,255,0.25); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="subtitle">Richmond District YMCA</div>
+    <div class="title">360 18th Ave · (415) 666-9622</div>
+    <div class="answer" id="answer">...</div>
+    <div class="detail" id="detail"></div>
+    <div class="note" id="note"></div>
+    <div class="hours-grid" id="hours-grid"></div>
+
+    <div class="picker-section">
+      <div class="picker-label">Check a specific date &amp; time</div>
+      <div class="picker-inputs">
+        <input type="date" id="pick-date">
+        <input type="time" id="pick-time">
+        <button class="reset-btn" id="reset-btn">Now</button>
+      </div>
+      <div class="picker-result" id="picker-result"></div>
+    </div>
+
+    <div class="refresh" id="refresh"></div>
+  </div>
+
+  <script>
+    // All times in Pacific Time
+    // Regular hours
+    const REGULAR = [
+      { open: '05:30', close: '21:00' }, // Mon
+      { open: '05:30', close: '21:00' }, // Tue
+      { open: '05:30', close: '21:00' }, // Wed
+      { open: '05:30', close: '21:00' }, // Thu
+      { open: '05:30', close: '21:00' }, // Fri
+      { open: '07:00', close: '17:00' }, // Sat
+      { open: '07:00', close: '17:00' }, // Sun
+    ];
+
+    const DAY_NAMES = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const SHORT_DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+    // Holiday overrides keyed as MM-DD
+    // null open/close means closed
+    const HOLIDAYS = {
+      '02-17': { name: 'Lunar New Year',  open: '07:00', close: '14:00' },
+      '04-05': { name: 'Easter',          open: '07:00', close: '14:00' },
+      '05-25': { name: 'Memorial Day',    open: '07:00', close: '14:00' },
+      '06-19': { name: 'Juneteenth',      open: '07:00', close: '14:00' },
+    };
+
+    function pad(n) { return String(n).padStart(2,'0'); }
+
+    function parseTime(str) {
+      const [h, m] = str.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function fmtTime(str) {
+      const [h, m] = str.split(':').map(Number);
+      const ampm = h < 12 ? 'am' : 'pm';
+      const hr = h % 12 || 12;
+      return m === 0 ? `${hr} ${ampm}` : `${hr}:${pad(m)} ${ampm}`;
+    }
+
+    function getTodayHours(now) {
+      const mm = pad(now.getMonth() + 1);
+      const dd = pad(now.getDate());
+      const key = `${mm}-${dd}`;
+      const dow = now.getDay(); // 0=Sun
+
+      if (HOLIDAYS[key]) {
+        return { ...HOLIDAYS[key], isHoliday: true };
+      }
+      const regular = REGULAR[dow === 0 ? 6 : dow - 1];
+      return { ...regular, isHoliday: false };
+    }
+
+    function getHoursForDay(date) {
+      const mm = pad(date.getMonth() + 1);
+      const dd = pad(date.getDate());
+      const key = `${mm}-${dd}`;
+      const dow = date.getDay();
+      if (HOLIDAYS[key]) return { ...HOLIDAYS[key], isHoliday: true };
+      const regular = REGULAR[dow === 0 ? 6 : dow - 1];
+      return { ...regular, isHoliday: false };
+    }
+
+    function render() {
+      // Use SF/Pacific time
+      const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }));
+      const hours = getTodayHours(now);
+
+      const currentMin = now.getHours() * 60 + now.getMinutes();
+      let isOpen = false;
+      let detail = '';
+      let note = '';
+
+      if (!hours.open) {
+        isOpen = false;
+        detail = 'Closed today';
+      } else {
+        const openMin = parseTime(hours.open);
+        const closeMin = parseTime(hours.close);
+        isOpen = currentMin >= openMin && currentMin < closeMin;
+
+        if (isOpen) {
+          const minsLeft = closeMin - currentMin;
+          const hrsLeft = Math.floor(minsLeft / 60);
+          const minRem = minsLeft % 60;
+          let timeLeft = hrsLeft > 0 ? `${hrsLeft}h ${minRem}m` : `${minRem}m`;
+          detail = `Open until ${fmtTime(hours.close)} · Closes in ${timeLeft}`;
+        } else if (currentMin < parseTime(hours.open)) {
+          detail = `Opens today at ${fmtTime(hours.open)}`;
+        } else {
+          detail = `Closed for the day`;
+          // Find next open day
+          for (let i = 1; i <= 7; i++) {
+            const next = new Date(now);
+            next.setDate(now.getDate() + i);
+            const nextH = getHoursForDay(next);
+            if (nextH.open) {
+              const dayName = i === 1 ? 'tomorrow' : DAY_NAMES[next.getDay()];
+              note = `Next open: ${dayName} at ${fmtTime(nextH.open)}`;
+              break;
+            }
+          }
+        }
+
+        if (hours.isHoliday) {
+          note = (note ? note + ' · ' : '') + `Holiday hours: ${hours.name}`;
+        }
+      }
+
+      // Set body class & answer
+      document.body.className = isOpen ? 'open' : 'closed';
+      document.getElementById('answer').textContent = isOpen ? 'YES' : 'NO';
+      document.getElementById('detail').textContent = detail;
+      document.getElementById('note').textContent = note;
+
+      // Build hours grid for the week
+      const grid = document.getElementById('hours-grid');
+      const todayDow = now.getDay();
+      let rows = '<div class="hours-label">This week\'s hours</div>';
+
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(now);
+        // Start from Monday
+        const offset = (i + 1) % 7; // 0=Mon ... 6=Sun in display order
+        const targetDow = (offset + 1) % 7; // day of week
+        // Simpler: just iterate Sun-Sat starting from today
+        const dayDate = new Date(now);
+        dayDate.setDate(now.getDate() - todayDow + i);
+        const dh = getHoursForDay(dayDate);
+        const isToday = i === todayDow;
+        const timeStr = dh.open ? `${fmtTime(dh.open)} – ${fmtTime(dh.close)}` : 'Closed';
+        const holidayMark = dh.isHoliday ? ' *' : '';
+        rows += `<div class="row${isToday ? ' today' : ''}">
+          <span class="day">${DAY_NAMES[i]}${isToday ? ' (today)' : ''}</span>
+          <span class="time">${timeStr}${holidayMark}</span>
+        </div>`;
+      }
+
+      grid.innerHTML = rows;
+
+      // Refresh time
+      const hh = pad(now.getHours()), mm2 = pad(now.getMinutes()), ss = pad(now.getSeconds());
+      document.getElementById('refresh').textContent = `Last checked: ${hh}:${mm2}:${ss} PT`;
+    }
+
+    // --- Picker logic ---
+    function getNowPT() {
+      return new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }));
+    }
+
+    function initPicker() {
+      const now = getNowPT();
+      const dateEl = document.getElementById('pick-date');
+      const timeEl = document.getElementById('pick-time');
+      dateEl.value = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+      timeEl.value = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      evalPicker();
+    }
+
+    function evalPicker() {
+      const dateEl = document.getElementById('pick-date');
+      const timeEl = document.getElementById('pick-time');
+      const resultEl = document.getElementById('picker-result');
+
+      if (!dateEl.value || !timeEl.value) { resultEl.innerHTML = ''; return; }
+
+      const [year, month, day] = dateEl.value.split('-').map(Number);
+      const [hour, minute] = timeEl.value.split(':').map(Number);
+
+      const d = new Date(year, month - 1, day);
+      const hours = getHoursForDay(d);
+      const checkMin = hour * 60 + minute;
+
+      let isOpen, sub;
+      const dayLabel = `${DAY_NAMES[d.getDay()]}, ${d.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'})}`;
+
+      if (!hours.open) {
+        isOpen = false;
+        sub = `${dayLabel} · Closed all day`;
+      } else {
+        const openMin = parseTime(hours.open);
+        const closeMin = parseTime(hours.close);
+        isOpen = checkMin >= openMin && checkMin < closeMin;
+        const rangeStr = `${fmtTime(hours.open)} – ${fmtTime(hours.close)}`;
+        const holidayNote = hours.isHoliday ? ` (${hours.name})` : '';
+        sub = `${dayLabel} · Hours: ${rangeStr}${holidayNote}`;
+      }
+
+      resultEl.innerHTML = `<span class="answer-inline ${isOpen ? 'yes' : 'no'}">${isOpen ? 'YES' : 'NO'}</span><span class="sub">${sub}</span>`;
+    }
+
+    document.getElementById('pick-date').addEventListener('change', evalPicker);
+    document.getElementById('pick-time').addEventListener('change', evalPicker);
+    document.getElementById('pick-time').addEventListener('input', evalPicker);
+    document.getElementById('reset-btn').addEventListener('click', initPicker);
+
+    render();
+    initPicker();
+    setInterval(render, 30000);
+  </script>
+</body>
+</html>
